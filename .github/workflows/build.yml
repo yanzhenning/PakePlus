@@ -8,26 +8,31 @@ on:
         required: false
         type: boolean
         default: false
+
       build_macos_x86_64:
         description: Build for macOS x86_64
         required: false
         type: boolean
         default: false
+
       build_linux_x86_64:
         description: Build for Linux x86_64
         required: false
         type: boolean
         default: false
+
       build_linux_aarch64:
         description: Build for Linux ARM64
         required: false
         type: boolean
         default: false
+
       build_windows_x86_64:
         description: Build for Windows x86_64
         required: false
         type: boolean
         default: false
+
       build_windows_aarch64:
         description: Build for Windows ARM64
         required: false
@@ -41,6 +46,7 @@ on:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+
     outputs:
       matrix: ${{ steps.make-matrix.outputs.matrix }}
 
@@ -78,22 +84,34 @@ jobs:
           fi
 
           [ "$MAC_ARM" = "true" ] && \
-            add_target macos-latest aarch64-apple-darwin "--target aarch64-apple-darwin"
+            add_target macos-latest \
+              aarch64-apple-darwin \
+              "--target aarch64-apple-darwin"
 
           [ "$MAC_X64" = "true" ] && \
-            add_target macos-latest x86_64-apple-darwin "--target x86_64-apple-darwin"
+            add_target macos-latest \
+              x86_64-apple-darwin \
+              "--target x86_64-apple-darwin"
 
           [ "$LINUX_X64" = "true" ] && \
-            add_target ubuntu-22.04 x86_64-unknown-linux-gnu "--target x86_64-unknown-linux-gnu"
+            add_target ubuntu-22.04 \
+              x86_64-unknown-linux-gnu \
+              "--target x86_64-unknown-linux-gnu"
 
           [ "$LINUX_ARM" = "true" ] && \
-            add_target ubuntu-22.04 aarch64-unknown-linux-gnu "--target aarch64-unknown-linux-gnu"
+            add_target ubuntu-24.04-arm \
+              aarch64-unknown-linux-gnu \
+              "--target aarch64-unknown-linux-gnu"
 
           [ "$WINDOWS_X64" = "true" ] && \
-            add_target windows-latest x86_64-pc-windows-msvc "--target x86_64-pc-windows-msvc"
+            add_target windows-latest \
+              x86_64-pc-windows-msvc \
+              "--target x86_64-pc-windows-msvc"
 
           [ "$WINDOWS_ARM" = "true" ] && \
-            add_target windows-latest aarch64-pc-windows-msvc "--target aarch64-pc-windows-msvc"
+            add_target windows-latest \
+              aarch64-pc-windows-msvc \
+              "--target aarch64-pc-windows-msvc"
 
           if [ "$matrix" = "[]" ]; then
             echo "没有勾选任何打包平台"
@@ -104,20 +122,19 @@ jobs:
 
   publish-tauri:
     needs: prepare
+
     permissions:
       contents: write
 
     strategy:
       fail-fast: false
       max-parallel: 1
+
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
 
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
-
-    env:
-      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
     steps:
       - name: Checkout Repository
@@ -147,8 +164,7 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libappindicator3-dev \
             librsvg2-dev \
-            patchelf \
-            gcc-aarch64-linux-gnu
+            patchelf
 
       - name: Install frontend dependencies
         run: pnpm install
