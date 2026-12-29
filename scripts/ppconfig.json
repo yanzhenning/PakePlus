@@ -20,7 +20,7 @@
   "jsFile": [],
   "filterCss": "",
   "customJs": "",
-  "isHtml": true,
+  "isHtml": false,
   "htmlPath": "",
   "htmlFiles": [],
   "prefix": "",
