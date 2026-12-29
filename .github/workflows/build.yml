@@ -1,142 +1,151 @@
 name: Release
 
 on:
-    workflow_dispatch:
-        inputs:
-            build_macos_aarch64:
-                description: 'Build for macOS aarch64'
-                required: false
-                type: boolean
-                default: false
-            build_macos_x86_64:
-                description: 'Build for macOS x86_64'
-                required: false
-                type: boolean
-                default: false
-            build_linux_x86_64:
-                description: 'Build for Linux x86_64'
-                required: false
-                type: boolean
-                default: false
-            build_linux_aarch64:
-                description: 'Build for Linux aarch64'
-                required: false
-                type: boolean
-                default: false
-            build_windows_x86_64:
-                description: 'Build for Windows x86_64'
-                required: false
-                type: boolean
-                default: false
-            build_windows_aarch64:
-                description: 'Build for Windows aarch64'
-                required: false
-                type: boolean
-                default: false
-    push:
-        tags:
-            - 'v*'
-        # branches:
-        #     - 'main'
+  workflow_dispatch:
+    inputs:
+      build_macos_aarch64:
+        description: Build for macOS aarch64
+        required: false
+        type: boolean
+        default: false
+
+      build_macos_x86_64:
+        description: Build for macOS x86_64
+        required: false
+        type: boolean
+        default: false
+
+      build_linux_x86_64:
+        description: Build for Linux x86_64
+        required: false
+        type: boolean
+        default: false
+
+      build_linux_aarch64:
+        description: Build for Linux ARM64
+        required: false
+        type: boolean
+        default: false
+
+      build_windows_x86_64:
+        description: Build for Windows x86_64
+        required: false
+        type: boolean
+        default: false
+
+      build_windows_aarch64:
+        description: Build for Windows ARM64
+        required: false
+        type: boolean
+        default: false
+
+  push:
+    tags:
+      - "v*"
 
 jobs:
-    publish-tauri:
-        permissions:
-            contents: write
+  publish-tauri:
+    # 手动运行时只执行勾选的平台
+    # 推送 v* 标签时执行所有平台
+    if: ${{ github.event_name == 'push' || github.event.inputs[matrix.input] == 'true' }}
 
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - platform: 'macos-latest'
-                      target: 'aarch64-apple-darwin'
-                      args: '--target aarch64-apple-darwin'
-                      enabled: ${{ github.event.inputs.build_macos_aarch64 == 'true' }}
-                    - platform: 'macos-latest'
-                      target: 'x86_64-apple-darwin'
-                      args: '--target x86_64-apple-darwin'
-                      enabled: ${{ github.event.inputs.build_macos_x86_64 == 'true' }}
+    permissions:
+      contents: write
 
-                    - platform: 'ubuntu-22.04'
-                      target: 'x86_64-unknown-linux-gnu'
-                      args: ''
-                      enabled: ${{ github.event.inputs.build_linux_x86_64 == 'true' }}
-                    - platform: 'ubuntu-22.04'
-                      target: 'aarch64-unknown-linux-gnu'
-                      args: ''
-                      enabled: ${{ github.event.inputs.build_linux_aarch64 == 'true' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
 
-                    - platform: 'windows-latest'
-                      target: 'x86_64-pc-windows-msvc'
-                      args: ''
-                      enabled: ${{ github.event.inputs.build_windows_x86_64 == 'true' }}
-                    - platform: 'windows-latest'
-                      target: 'aarch64-pc-windows-msvc'
-                      args: '--target aarch64-pc-windows-msvc'
-                      enabled: ${{ github.event.inputs.build_windows_aarch64 == 'true' }}
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
+            input: build_macos_aarch64
 
-        runs-on: ${{ matrix.platform }}
-        timeout-minutes: 60
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: "--target x86_64-apple-darwin"
+            input: build_macos_x86_64
 
-        steps:
-            - name: Checkout Repository
-              if: ${{ matrix.enabled }}
-              uses: actions/checkout@v4
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            args: "--target x86_64-unknown-linux-gnu"
+            input: build_linux_x86_64
 
-            - name: Install rust target
-              if: ${{ matrix.enabled }}
-              run: rustup target add ${{ matrix.target }}
+          - platform: ubuntu-22.04
+            target: aarch64-unknown-linux-gnu
+            args: "--target aarch64-unknown-linux-gnu"
+            input: build_linux_aarch64
 
-            - name: Setup pnpm
-              if: ${{ matrix.enabled }}
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 10
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: "--target x86_64-pc-windows-msvc"
+            input: build_windows_x86_64
 
-            - name: Sync node version and setup cache
-              if: ${{ matrix.enabled }}
-              uses: actions/setup-node@v4
-              with:
-                  node-version: 22.14.0
-                  cache: pnpm
+          - platform: windows-latest
+            target: aarch64-pc-windows-msvc
+            args: "--target aarch64-pc-windows-msvc"
+            input: build_windows_aarch64
 
-            - name: Install frontend dependencies
-              if: ${{ matrix.enabled }}
-              run: pnpm install
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 60
 
-            - name: install Rust stable
-              if: ${{ matrix.enabled }}
-              uses: dtolnay/rust-toolchain@stable
-              with:
-                  targets: ${{ matrix.target }}
+    env:
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
-            - name: Regenerate Icons
-              if: ${{ matrix.enabled }}
-              run: pnpm tauri icon
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-            - name: Init Project Config
-              if: ${{ matrix.enabled }}
-              run: node ./scripts/ppworker.cjs
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
 
-            - name: install dependencies (ubuntu only)
-              if: ${{ matrix.enabled && matrix.platform == 'ubuntu-22.04'}}
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
 
-            - name: tauri release
-              if: ${{ matrix.enabled }}
-              uses: Sjj1024/tauri-zhaction@tauri-zhaciton
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  NAME: ${{ env.NAME }}
-                  VERSION: ${{ env.VERSION }}
-                  PUBBODY: ${{ env.PUBBODY }}
-              with:
-                  tagName: '${{ env.NAME }}'
-                  releaseName: '${{ env.NAME }} v${{ env.VERSION }}'
-                  releaseBody: '${{ env.PUBBODY }}'
-                  releaseDraft: false
-                  prerelease: false
-                  args: ${{ matrix.args }}
-                  renameArtifacts: '${{ env.NAME }}'
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux dependencies
+        if: ${{ startsWith(matrix.platform, 'ubuntu-') }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            gcc-aarch64-linux-gnu
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      - name: Regenerate Icons
+        run: pnpm tauri icon
+
+      - name: Init Project Config
+        run: node ./scripts/ppworker.cjs
+
+      - name: Build and Release
+        uses: Sjj1024/tauri-zhaction@tauri-zhaciton
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ env.NAME }}
+          VERSION: ${{ env.VERSION }}
+          PUBBODY: ${{ env.PUBBODY }}
+        with:
+          tagName: "${{ env.NAME }}"
+          releaseName: "${{ env.NAME }} v${{ env.VERSION }}"
+          releaseBody: "${{ env.PUBBODY }}"
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+          renameArtifacts: "${{ env.NAME }}"
