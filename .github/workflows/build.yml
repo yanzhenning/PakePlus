@@ -8,31 +8,26 @@ on:
         required: false
         type: boolean
         default: false
-
       build_macos_x86_64:
         description: Build for macOS x86_64
         required: false
         type: boolean
         default: false
-
       build_linux_x86_64:
         description: Build for Linux x86_64
         required: false
         type: boolean
         default: false
-
       build_linux_aarch64:
         description: Build for Linux ARM64
         required: false
         type: boolean
         default: false
-
       build_windows_x86_64:
         description: Build for Windows x86_64
         required: false
         type: boolean
         default: false
-
       build_windows_aarch64:
         description: Build for Windows ARM64
         required: false
@@ -44,49 +39,79 @@ on:
       - "v*"
 
 jobs:
-  publish-tauri:
-    # 手动运行时只执行勾选的平台
-    # 推送 v* 标签时执行所有平台
-    if: ${{ github.event_name == 'push' || github.event.inputs[matrix.input] == 'true' }}
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.make-matrix.outputs.matrix }}
 
+    steps:
+      - name: Make build matrix
+        id: make-matrix
+        env:
+          MAC_ARM: ${{ inputs.build_macos_aarch64 }}
+          MAC_X64: ${{ inputs.build_macos_x86_64 }}
+          LINUX_X64: ${{ inputs.build_linux_x86_64 }}
+          LINUX_ARM: ${{ inputs.build_linux_aarch64 }}
+          WINDOWS_X64: ${{ inputs.build_windows_x86_64 }}
+          WINDOWS_ARM: ${{ inputs.build_windows_aarch64 }}
+        run: |
+          set -e
+
+          matrix='[]'
+
+          add_target() {
+            matrix=$(jq -c \
+              --arg platform "$1" \
+              --arg target "$2" \
+              --arg args "$3" \
+              '. + [{platform: $platform, target: $target, args: $args}]' \
+              <<< "$matrix")
+          }
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            MAC_ARM=true
+            MAC_X64=true
+            LINUX_X64=true
+            LINUX_ARM=true
+            WINDOWS_X64=true
+            WINDOWS_ARM=true
+          fi
+
+          [ "$MAC_ARM" = "true" ] && \
+            add_target macos-latest aarch64-apple-darwin "--target aarch64-apple-darwin"
+
+          [ "$MAC_X64" = "true" ] && \
+            add_target macos-latest x86_64-apple-darwin "--target x86_64-apple-darwin"
+
+          [ "$LINUX_X64" = "true" ] && \
+            add_target ubuntu-22.04 x86_64-unknown-linux-gnu "--target x86_64-unknown-linux-gnu"
+
+          [ "$LINUX_ARM" = "true" ] && \
+            add_target ubuntu-22.04 aarch64-unknown-linux-gnu "--target aarch64-unknown-linux-gnu"
+
+          [ "$WINDOWS_X64" = "true" ] && \
+            add_target windows-latest x86_64-pc-windows-msvc "--target x86_64-pc-windows-msvc"
+
+          [ "$WINDOWS_ARM" = "true" ] && \
+            add_target windows-latest aarch64-pc-windows-msvc "--target aarch64-pc-windows-msvc"
+
+          if [ "$matrix" = "[]" ]; then
+            echo "没有勾选任何打包平台"
+            exit 1
+          fi
+
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  publish-tauri:
+    needs: prepare
     permissions:
       contents: write
 
     strategy:
       fail-fast: false
       max-parallel: 1
-
       matrix:
-        include:
-          - platform: macos-latest
-            target: aarch64-apple-darwin
-            args: "--target aarch64-apple-darwin"
-            input: build_macos_aarch64
-
-          - platform: macos-latest
-            target: x86_64-apple-darwin
-            args: "--target x86_64-apple-darwin"
-            input: build_macos_x86_64
-
-          - platform: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            args: "--target x86_64-unknown-linux-gnu"
-            input: build_linux_x86_64
-
-          - platform: ubuntu-22.04
-            target: aarch64-unknown-linux-gnu
-            args: "--target aarch64-unknown-linux-gnu"
-            input: build_linux_aarch64
-
-          - platform: windows-latest
-            target: x86_64-pc-windows-msvc
-            args: "--target x86_64-pc-windows-msvc"
-            input: build_windows_x86_64
-
-          - platform: windows-latest
-            target: aarch64-pc-windows-msvc
-            args: "--target aarch64-pc-windows-msvc"
-            input: build_windows_aarch64
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
 
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
