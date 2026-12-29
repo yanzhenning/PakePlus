@@ -80,42 +80,42 @@ jobs:
 
         steps:
             - name: Checkout Repository
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               uses: actions/checkout@v4
 
             - name: Install rust target
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               run: rustup target add ${{ matrix.target }}
 
             - name: Setup pnpm
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               uses: pnpm/action-setup@v4
               with:
                   version: 10
 
             - name: Sync node version and setup cache
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               uses: actions/setup-node@v4
               with:
                   node-version: 22.14.0
                   cache: pnpm
 
             - name: Install frontend dependencies
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               run: pnpm install
 
             - name: install Rust stable
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               uses: dtolnay/rust-toolchain@stable
               with:
                   targets: ${{ matrix.target }}
 
             - name: Regenerate Icons
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               run: pnpm tauri icon
 
             - name: Init Project Config
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               run: node ./scripts/ppworker.cjs
 
             - name: install dependencies (ubuntu only)
@@ -125,7 +125,7 @@ jobs:
                   sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
             - name: tauri release
-              if: ${{ matrix.enabled == 'true' }}
+              if: ${{ matrix.enabled }}
               uses: Sjj1024/tauri-zhaction@tauri-zhaciton
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
