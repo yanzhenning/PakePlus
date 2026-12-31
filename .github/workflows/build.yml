@@ -171,3 +171,18 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
           renameArtifacts: "${{ env.NAME }}"
+      - name: Locate Linux packages
+        if: ${{ matrix.target == 'aarch64-unknown-linux-gnu' }}
+        run: |
+          find src-tauri/target -type f \( -name '*.deb' -o -name '*.AppImage' \) -print
+
+      - name: Upload Linux ARM64 packages
+        if: ${{ matrix.target == 'aarch64-unknown-linux-gnu' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: expressScreen-linux-arm64
+          path: |
+            src-tauri/target/**/bundle/deb/*.deb
+            src-tauri/target/**/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
