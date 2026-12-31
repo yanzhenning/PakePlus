@@ -116,8 +116,6 @@ jobs:
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
 
-    env:
-      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
     steps:
       - name: Checkout Repository
