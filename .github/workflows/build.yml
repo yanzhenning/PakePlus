@@ -146,7 +146,6 @@ jobs:
             libappindicator3-dev \
             librsvg2-dev \
             patchelf \
-            gcc-aarch64-linux-gnu
 
       - name: Install frontend dependencies
         run: pnpm install
