@@ -166,10 +166,10 @@
     "safeArea": "all"
   },
   "desktop": {
-    "name": "PakePlus2",
-    "showName": "xiaoshen",
+    "name": "express",
+    "showName": "ExpressScreen",
     "version": "0.0.2",
-    "id": "com.xiaoshen.app",
+    "id": "com.expressscreen.app",
     "desc": "",
     "webUrl": "https://juejin.cn/",
     "iconPath": "../app-icon.png",
