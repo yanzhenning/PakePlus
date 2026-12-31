@@ -127,11 +127,14 @@ jobs:
                   set -euxo pipefail
                   echo "Building commit: $(git rev-parse HEAD)"
                   test -f src/index.html
-                  test -s src/assets/pedding-BwOQYSvM.mp4
-                  test -s src/assets/running-CgnyOdd_.mp4
-                  grep -R -q 'pedding-BwOQYSvM.mp4' src/assets/*.js
-                  grep -R -q 'running-CgnyOdd_.mp4' src/assets/*.js
-                  file src/assets/*.mp4
+                  videos=(src/assets/*.mp4)
+                  test "${#videos[@]}" -ge 2
+                  for video in "${videos[@]}"; do
+                    test -s "$video"
+                    name="$(basename "$video")"
+                    grep -R -q "$name" src/assets/*.js
+                  done
+                  file "${videos[@]}"
 
             - name: Build and verify Linux ARM media resources
               if: ${{ matrix.enabled && matrix.target == 'aarch64-unknown-linux-gnu' }}
@@ -143,8 +146,9 @@ jobs:
                   pnpm tauri build ${{ matrix.args }}
                   binary="$(find src-tauri/target -type f -path '*/release/*' -perm -111 ! -path '*/deps/*' | head -n 1)"
                   test -n "$binary"
-                  strings "$binary" | grep -q 'pedding-BwOQYSvM.mp4'
-                  strings "$binary" | grep -q 'running-CgnyOdd_.mp4'
+                  for video in src/assets/*.mp4; do
+                    strings "$binary" | grep -q "$(basename "$video")"
+                  done
 
             - name: tauri release
               if: ${{ matrix.enabled }}
