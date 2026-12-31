@@ -87,7 +87,7 @@ jobs:
             add_target ubuntu-22.04 x86_64-unknown-linux-gnu "--target x86_64-unknown-linux-gnu"
 
           [ "$LINUX_ARM" = "true" ] && \
-            add_target ubuntu-22.04 aarch64-unknown-linux-gnu "--target aarch64-unknown-linux-gnu"
+            add_target ubuntu-24.04-arm aarch64-unknown-linux-gnu "--target aarch64-unknown-linux-gnu"
 
           [ "$WINDOWS_X64" = "true" ] && \
             add_target windows-latest x86_64-pc-windows-msvc "--target x86_64-pc-windows-msvc"
